@@ -7,8 +7,8 @@ import { formsFor, type AssessmentKind, type FormId } from "../src/lib/assessmen
  * sedangkan E2E ini memastikan skor yang tersimpan sesuai dengan jawaban yang dikirim.
  */
 export const KEYS: Record<FormId, Record<number, string>> = {
-  A: { 1: "b", 2: "d", 3: "3", 4: "a", 5: "24", 6: "2", 7: "4,2", 8: "3,-1", 9: "true", 10: "false", 11: "c", 12: "b" },
-  B: { 1: "b", 2: "d", 3: "2", 4: "a", 5: "32", 6: "3", 7: "5,3", 8: "-2,4", 9: "true", 10: "false", 11: "c", 12: "b" },
+  A: { 1: "b", 2: "4,2", 3: "c", 4: "d", 5: "25,15", 6: "15", 7: "a", 8: "22,15", 9: "false", 10: "c", 11: "40,25", 12: "a" },
+  B: { 1: "b", 2: "5,2", 3: "c", 4: "d", 5: "30,20", 6: "30", 7: "a", 8: "18,14", 9: "false", 10: "c", 11: "35,20", 12: "a" },
 };
 
 const act = (tap: boolean, l: Locator) => (tap ? l.tap() : l.click());
@@ -36,8 +36,8 @@ async function answerItem(page: Page, answer: string, tap: boolean) {
   if (answer === "true" || answer === "false") return act(tap, run.getByRole("radio", { name: answer === "true" ? "Benar" : "Salah", exact: true }));
   if (answer.includes(",")) {
     const [x, y] = answer.split(",");
-    await run.getByLabel("x =").fill(x);
-    await run.getByLabel("y =").fill(y);
+    await run.locator("input").nth(0).fill(x);
+    await run.locator("input").nth(1).fill(y);
     return;
   }
   await run.getByLabel("Jawaban").fill(answer);

@@ -1,7 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui";
-import { ASSESSMENT_SKILLS, SKILL_LABEL } from "@/lib/assessment/blueprint";
+import { ASSESSMENT_SKILLS, SKILL_ITEM_COUNT, SKILL_LABEL } from "@/lib/assessment/blueprint";
 import type { AssessmentRecord } from "@/lib/research/store";
 
 /**
@@ -32,10 +32,10 @@ export function ResultsCard({ assessments, title = "Hasil saya" }: { assessments
 
       <div tabIndex={0} className="mt-4 overflow-x-auto">
         <table className="w-full text-sm">
-          <caption className="mb-1 text-left text-xs font-semibold text-ink-muted">Hasil per kompetensi (benar dari 2 soal)</caption>
+          <caption className="mb-1 text-left text-xs font-semibold text-ink-muted">Hasil per proses literasi matematis (benar dari {SKILL_ITEM_COUNT} soal)</caption>
           <thead className="text-left text-xs text-ink-muted">
             <tr>
-              <th className="py-1 pr-2">Kompetensi</th>
+              <th className="py-1 pr-2">Proses</th>
               <th className="py-1 pr-2">Pretest</th>
               <th className="py-1 pr-2">Posttest</th>
               <th className="py-1">Perubahan</th>

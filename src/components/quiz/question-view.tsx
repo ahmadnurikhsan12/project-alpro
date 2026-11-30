@@ -36,6 +36,11 @@ export function QuestionView({ question: q, value, onChange, disabled, reveal, w
           <Badge color="slate">{FORMAT_LABEL[q.format]}</Badge>
         </div>
       )}
+      {q.story && (
+        <p data-testid="question-story" className="mb-3 rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-3 leading-relaxed text-ink">
+          {q.story}
+        </p>
+      )}
       <p id={promptId} className="text-lg font-semibold leading-relaxed text-ink">
         <RichText text={q.prompt} />
       </p>

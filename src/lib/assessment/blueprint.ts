@@ -1,9 +1,9 @@
 /**
  * CETAK BIRU PRETEST / POSTTEST (client-safe: tidak memuat soal atau kunci).
  *
- * Dua formulir paralel (A dan B) disusun dari cetak biru yang SAMA: 12 butir, 2 butir per kompetensi,
- * dengan jenis soal, tingkat kesulitan, dan struktur penyelesaian yang setara pada setiap nomor.
- * Butir bernomor sama pada A dan B mengukur kompetensi yang sama dengan angka/konteks berbeda.
+ * Mengukur literasi matematis SPLDV. Dua formulir paralel (A dan B): 4 cerita kontekstual x 3 butir
+ * (merumuskan, menggunakan, menafsirkan) = 12 butir, 4 butir per proses. Butir bernomor sama pada A dan B
+ * setara jenis, tingkat, dan koefisien modelnya; konteks dan penyelesaiannya berbeda.
  *
  * Pengimbangan (counterbalancing): formulir pretest ditentukan dari kode peserta (genap → A, ganjil → B),
  * posttest memakai formulir lainnya. Dengan begitu perbedaan kesulitan A–B tidak tercampur dengan
@@ -16,20 +16,20 @@ export const ASSESSMENT_KIND_LABEL: Record<AssessmentKind, string> = { pretest: 
 export const FORMS = ["A", "B"] as const;
 export type FormId = (typeof FORMS)[number];
 
-export const ASSESSMENT_SKILLS = ["pilih_operasi", "samakan_koefisien", "hitung_eliminasi", "selesaikan_sistem", "periksa_solusi", "representasi"] as const;
+/** Proses literasi matematis (kerangka PISA) yang diukur tiap butir. */
+export const ASSESSMENT_SKILLS = ["merumuskan", "menggunakan", "menafsirkan"] as const;
 export type AssessmentSkill = (typeof ASSESSMENT_SKILLS)[number];
 
 export const SKILL_LABEL: Record<AssessmentSkill, string> = {
-  pilih_operasi: "Memilih operasi eliminasi",
-  samakan_koefisien: "Menyamakan koefisien dan mengalikan persamaan",
-  hitung_eliminasi: "Menghitung hasil eliminasi",
-  selesaikan_sistem: "Menyelesaikan SPLDV",
-  periksa_solusi: "Memeriksa kebenaran solusi",
-  representasi: "Menghubungkan aljabar dan grafik",
+  merumuskan: "Merumuskan (cerita menjadi model)",
+  menggunakan: "Menggunakan (menyelesaikan)",
+  menafsirkan: "Menafsirkan (menarik kesimpulan)",
 };
 
 export const ITEMS_PER_FORM = 12;
-export const SKILL_ITEM_COUNT = 2;
+export const SKILL_ITEM_COUNT = 4;
+/** Versi instrumen. Hasil dari instrumen lain disimpan sebagai arsip dan tidak dicampur dengan hasil instrumen ini. */
+export const ASSESSMENT_INSTRUMENT = "literasi-v1";
 
 /** Menentukan formulir dari kode peserta. Deterministik: perangkat berbeda dengan kode sama → urutan sama. */
 export function formsFor(code: string): Record<AssessmentKind, FormId> {

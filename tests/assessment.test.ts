@@ -2,22 +2,29 @@ import { describe, expect, it } from "vitest";
 import { ASSESSMENT_SKILLS, FORMS, ITEMS_PER_FORM, SKILL_ITEM_COUNT, formsFor, scoreOf } from "@/lib/assessment/blueprint";
 import { checkChar, generateParticipantCode, normalizeCode, normalizeCohort, validateParticipantCode } from "@/lib/assessment/participant";
 import { frac } from "@/lib/math/fraction";
-import { easiestVariable, planElimination, satisfies, solveSystem, seededRng } from "@/lib/math/spldv";
+import { easiestVariable, formatEquation, planElimination, satisfies, solveSystem, seededRng } from "@/lib/math/spldv";
 import { LESSONS } from "@/content/lessons";
 import { PRACTICE_QUESTIONS } from "@/content/practice";
 import { gradeAnswer } from "@/lib/questions/grade";
 import { EVALUATION_QUESTIONS } from "@/server/evaluation-bank";
-import { ASSESSMENT_FORMS } from "@/server/assessment-bank";
+import { ASSESSMENT_FORMS, STORIES } from "@/server/assessment-bank";
+import { PROBLEMS } from "@/server/asisten/problems";
 import { gradeAssessment, publicAssessmentItems } from "@/server/assessment";
 
 const A = ASSESSMENT_FORMS.A;
 const B = ASSESSMENT_FORMS.B;
 
 describe("kesetaraan formulir A dan B", () => {
-  it("masing-masing 12 butir, 2 butir per kompetensi", () => {
+  it("masing-masing 12 butir: 4 cerita x 3 proses literasi (4 butir per proses)", () => {
     for (const items of [A, B]) {
       expect(items).toHaveLength(ITEMS_PER_FORM);
       for (const s of ASSESSMENT_SKILLS) expect(items.filter((q) => q.skill === s)).toHaveLength(SKILL_ITEM_COUNT);
+      // tiap cerita berurutan merumuskan -> menggunakan -> menafsirkan dan memuat cerita yang sama
+      for (let k = 0; k < 12; k += 3) {
+        expect(items.slice(k, k + 3).map((q) => q.skill)).toEqual([...ASSESSMENT_SKILLS]);
+        expect(new Set(items.slice(k, k + 3).map((q) => q.story)).size).toBe(1);
+      }
+      expect(new Set(items.map((q) => q.story)).size).toBe(4);
     }
   });
 
@@ -41,26 +48,24 @@ describe("kesetaraan formulir A dan B", () => {
     expect(tally(A.map((q) => q.type))).toBe(tally(B.map((q) => q.type)));
   });
 
-  it("struktur penyelesaian setara pada butir bersistem: operasi, perlu-mengalikan, dan beban pengali", () => {
-    A.forEach((a, i) => {
-      const b = B[i];
-      if (a.verify?.kind !== "solution" || b.verify?.kind !== "solution") return;
-      const va = a.verify;
-      const vb = b.verify;
-      const pa = planElimination(va.e1, va.e2, easiestVariable(va.e1, va.e2))!;
-      const pb = planElimination(vb.e1, vb.e2, easiestVariable(vb.e1, vb.e2))!;
-      expect(pb.operation, `slot ${a.slot}: operasi`).toBe(pa.operation);
-      expect(pb.m1 !== 1 || pb.m2 !== 1, `slot ${a.slot}: perlu mengalikan`).toBe(pa.m1 !== 1 || pa.m2 !== 1);
-      expect(pb.m1 * pb.m2, `slot ${a.slot}: beban pengali`).toBe(pa.m1 * pa.m2);
-      // besar angka sebanding (±50%)
-      const mag = (v: typeof va) => Math.max(...[v.e1.a, v.e1.b, v.e1.c, v.e2.a, v.e2.b, v.e2.c].map(Math.abs));
-      expect(mag(vb) / mag(va), `slot ${a.slot}: besar angka`).toBeGreaterThan(0.5);
-      expect(mag(vb) / mag(va), `slot ${a.slot}: besar angka`).toBeLessThan(2);
+  it("struktur penyelesaian setara per cerita: koefisien model, operasi, beban pengali, dan besar angka", () => {
+    STORIES.A.forEach((a, i) => {
+      const b = STORIES.B[i];
+      expect([b.e1.a, b.e1.b, b.e2.a, b.e2.b], `cerita ${i + 1}`).toEqual([a.e1.a, a.e1.b, a.e2.a, a.e2.b]);
+      const pa = planElimination(a.e1, a.e2, easiestVariable(a.e1, a.e2))!;
+      const pb = planElimination(b.e1, b.e2, easiestVariable(b.e1, b.e2))!;
+      expect(pb.operation).toBe(pa.operation);
+      expect(pb.m1 * pb.m2).toBe(pa.m1 * pa.m2);
+      expect(b.interpret.type).toBe(a.interpret.type);
+      if (a.interpret.type === "tf" && b.interpret.type === "tf") expect(b.interpret.answer).toBe(a.interpret.answer);
+      const mag = (s: typeof a) => Math.max(s.e1.c, s.e2.c);
+      expect(mag(b) / mag(a), `cerita ${i + 1}: besar angka`).toBeGreaterThan(0.5);
+      expect(mag(b) / mag(a), `cerita ${i + 1}: besar angka`).toBeLessThan(2);
     });
   });
 
   it("bukan mengulang soal: tidak ada butir yang sama antara A dan B, maupun dengan bank lain", () => {
-    const text = (q: (typeof A)[number]) => [q.prompt, ...(q.context ?? [])].join("|");
+    const text = (q: (typeof A)[number]) => [q.story ?? "", q.prompt].join("|");
     const own = new Set([...A, ...B].map(text));
     expect(own.size).toBe(A.length + B.length);
     const others = new Set<string>();
@@ -73,6 +78,9 @@ describe("kesetaraan formulir A dan B", () => {
     const key = (v: { e1: { a: number; b: number; c: number }; e2: { a: number; b: number; c: number } }) => JSON.stringify([v.e1, v.e2]);
     const practiceSystems = new Set(PRACTICE_QUESTIONS.flatMap((q) => (q.verify ? [key(q.verify)] : [])));
     for (const q of [...A, ...B]) if (q.verify) expect(practiceSystems.has(key(q.verify)), q.id).toBe(false);
+    // tidak sama dengan soal Asisten Belajar (siswa pengguna aplikasi tidak boleh diuntungkan)
+    const asisten = new Set(PROBLEMS.map((p) => key({ e1: p.eq1, e2: p.eq2 })));
+    for (const q of [...A, ...B]) if (q.verify) expect(asisten.has(key(q.verify)), q.id).toBe(false);
     // A dan B tidak memakai sistem yang sama
     const aSystems = new Set(A.flatMap((q) => (q.verify ? [key(q.verify)] : [])));
     for (const q of B) if (q.verify) expect(aSystems.has(key(q.verify)), q.id).toBe(false);
@@ -101,17 +109,38 @@ describe("kebenaran kunci", () => {
     });
   }
 
-  it("kunci hitungan: pengali (slot 3), konstanta (slot 5), dan nilai variabel (slot 6) sesuai spldv.ts", () => {
-    for (const items of [A, B]) {
-      const s3 = items[2];
-      const v3 = s3.verify as { e1: { a: number; b: number; c: number }; e2: { a: number; b: number; c: number } };
-      expect(String(planElimination(v3.e1, v3.e2, "x")!.m1)).toBe(s3.answer);
-      const s5 = items[4];
-      const v5 = s5.verify as typeof v3;
-      expect(String(planElimination(v5.e1, v5.e2, "y")!.scaled1.c + planElimination(v5.e1, v5.e2, "y")!.scaled2.c)).toBe(s5.answer);
-      const s6 = items[5];
-      const ask = /nilai (x|y) dari/.exec(s6.prompt)![1] as "x" | "y";
-      expect(s6.answer).toBe(String((s6.verify as { x: number; y: number })[ask]));
+  it("cerita konsisten: angka pada cerita sama dengan model, dan kesimpulan butir menafsirkan benar", () => {
+    for (const f of FORMS) {
+      STORIES[f].forEach((s, i) => {
+        const text = s.text.replace(/\./g, "");
+        for (const e of [s.e1, s.e2]) {
+          for (const n of [e.a, e.b]) if (n !== 1) expect(text, `${f}${i + 1}`).toContain(String(n));
+          expect(text).toContain(`Rp${e.c}000`);
+          expect(e.a * s.x + e.b * s.y).toBe(e.c);
+        }
+        const cost = s.buy[0] * s.x + s.buy[1] * s.y;
+        const t = s.interpret;
+        const money = Number(/Rp(\d+)000/.exec(t.prompt.replace(/\./g, ""))![1]);
+        if (t.type === "number") expect(t.answer).toBe(money - cost);
+        if (t.type === "tf") expect(t.answer).toBe(money >= cost);
+        if (t.type === "mcq") {
+          // cerita 1: uang vs biaya; cerita 4: paket vs toko pertama
+          expect(t.correct.replace(/\./g, ""), `${f}${i + 1}: selisih`).toContain(`Rp${Math.abs(money - cost)}000`);
+          expect(cost, `${f}${i + 1}`).toBeGreaterThan(money);
+          expect(t.correct).toMatch(i === 0 ? /tidak cukup, kurang/ : /Paket toko lain, hemat/);
+        }
+      });
+    }
+  });
+
+  it("kunci merumuskan menunjuk model yang benar", () => {
+    for (const f of FORMS) {
+      ASSESSMENT_FORMS[f]
+        .filter((q) => q.skill === "merumuskan")
+        .forEach((q, i) => {
+          const s = STORIES[f][i];
+          expect(q.options!.find((o) => o.id === q.answer)!.text).toBe(`${formatEquation(s.e1)} dan ${formatEquation(s.e2)}`);
+        });
     }
   });
 });
@@ -130,23 +159,24 @@ describe("penilaian", () => {
     }
   });
 
-  it("per kompetensi dan tanpa nilai parsial/pengurangan", () => {
+  it("per proses literasi dan tanpa nilai parsial/pengurangan", () => {
     const answers = perfect("A");
-    answers["as-A-01"] = "a"; // salah
-    answers["as-A-02"] = "a"; // salah
-    delete answers["as-A-12"]; // kosong
+    answers["lit-A-01"] = "a"; // salah (merumuskan)
+    answers["lit-A-02"] = "1,1"; // salah (menggunakan)
+    delete answers["lit-A-12"]; // kosong (menafsirkan)
     const r = gradeAssessment("A", answers);
     expect(r.correct).toBe(9);
     expect(r.score).toBe(75);
-    expect(r.bySkill.pilih_operasi).toEqual({ correct: 0, total: 2 });
-    expect(r.bySkill.representasi).toEqual({ correct: 1, total: 2 });
-    expect(r.items.find((i) => i.id === "as-A-12")).toMatchObject({ correct: 0, answered: 0 });
+    expect(r.bySkill.merumuskan).toEqual({ correct: 3, total: 4 });
+    expect(r.bySkill.menggunakan).toEqual({ correct: 3, total: 4 });
+    expect(r.bySkill.menafsirkan).toEqual({ correct: 3, total: 4 });
+    expect(r.items.find((i) => i.id === "lit-A-12")).toMatchObject({ correct: 0, answered: 0 });
   });
 
   it("pecahan setara diterima pada isian; pasangan harus tepat", () => {
-    const r = gradeAssessment("A", { ...perfect("A"), "as-A-06": "4/2", "as-A-07": "2,4" });
-    expect(r.items.find((i) => i.id === "as-A-06")!.correct).toBe(1);
-    expect(r.items.find((i) => i.id === "as-A-07")!.correct).toBe(0);
+    const r = gradeAssessment("A", { ...perfect("A"), "lit-A-06": "30/2", "lit-A-02": "2,4" });
+    expect(r.items.find((i) => i.id === "lit-A-06")!.correct).toBe(1);
+    expect(r.items.find((i) => i.id === "lit-A-02")!.correct).toBe(0);
   });
 
   it("skor dibulatkan konsisten; id butir dari formulir lain diabaikan", () => {
@@ -161,6 +191,7 @@ describe("penilaian", () => {
       expect(pub).toHaveLength(12);
       for (const q of pub) {
         const json = JSON.stringify(q);
+        expect(q.story, q.id).toContain("Cerita ");
         for (const field of ["answer", "explanation", "verify", "hints", "skill", "slot"]) expect(json, `${q.id}.${field}`).not.toContain(`"${field}"`);
       }
     }

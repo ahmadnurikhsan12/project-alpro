@@ -6,7 +6,7 @@ import { ResultsCard } from "@/components/research/results-card";
 import { ParticipantCard } from "@/components/research/participant-card";
 import { QuestionView } from "@/components/quiz/question-view";
 import { Badge, Button, ButtonLink, Card, PageHeader, ProgressBar, Spinner } from "@/components/ui";
-import { ASSESSMENT_KIND_LABEL, formsFor, type AssessmentKind, type AssessmentSkill, type FormId } from "@/lib/assessment/blueprint";
+import { ASSESSMENT_KIND_LABEL, ASSESSMENT_INSTRUMENT, formsFor, type AssessmentKind, type AssessmentSkill, type FormId } from "@/lib/assessment/blueprint";
 import { isAnswerEmpty } from "@/lib/questions/grade";
 import type { PublicQuestion } from "@/lib/questions/types";
 import { addAssessment, loadResearch, newRecordId, type AssessmentRecord, type ResearchData } from "@/lib/research/store";
@@ -109,6 +109,7 @@ export default function AsesmenPage() {
       const { result } = (await res.json()) as { result: ServerResult };
       const meta = Object.fromEntries(questions.map((q) => [q.id, q]));
       const rec: AssessmentRecord = {
+        instrument: ASSESSMENT_INSTRUMENT,
         id: newRecordId(),
         kind,
         form,
@@ -160,7 +161,7 @@ export default function AsesmenPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Uji coba" title="Asesmen: Pretest & Posttest" description="Mengukur pemahaman SPLDV sebelum dan sesudah memakai MathQuest." icon={<ClipboardList className="h-6 w-6" />} />
+      <PageHeader eyebrow="Uji coba" title="Asesmen: Pretest & Posttest" description="Mengukur literasi matematis SPLDV sebelum dan sesudah belajar, lewat soal cerita sehari-hari." icon={<ClipboardList className="h-6 w-6" />} />
 
       {phase === "menu" && (
         <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
@@ -169,7 +170,8 @@ export default function AsesmenPage() {
             <Card>
               <h2 className="font-bold text-ink">Sebelum mulai</h2>
               <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
-                <li>12 soal, sekitar 20 menit. Kerjakan sendiri, tanpa bantuan.</li>
+                <li>4 cerita, 12 soal, sekitar 30 menit. Kerjakan sendiri, tanpa bantuan.</li>
+                <li>Tiap cerita menanyakan model matematikanya, penyelesaiannya, lalu kesimpulannya. Siapkan kertas untuk menghitung.</li>
                 <li>Tidak ada petunjuk dan tidak ada kunci jawaban setelahnya. Hasil tidak mengubah XP.</li>
                 <li>Hanya dapat dikerjakan satu kali per jenis. Pretest sebelum belajar, posttest setelah belajar.</li>
                 <li>Soal dimuat dari internet. Jawabanmu dinilai di server; tidak ada data pribadi yang dikirim.</li>

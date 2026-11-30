@@ -39,9 +39,13 @@ function isSubsequence(needle: number[], hay: number[]): boolean {
   for (const n of hay) if (n === needle[i] && ++i === needle.length) return true;
   return false;
 }
-const itemNumbers = (q: Question) => numbersOf([q.prompt, ...(q.context ?? [])].join(" "));
+const itemNumbers = (q: Question) => numbersOf([q.story ?? "", q.prompt, ...(q.context ?? [])].join(" "));
 
-const PROTECTED = [...EVALUATION_QUESTIONS, ...Object.values(ASSESSMENT_FORMS).flat()].map((q) => ({ id: q.id, nums: itemNumbers(q) })).filter((x) => x.nums.length >= 4);
+const ASSESSED = Object.values(ASSESSMENT_FORMS).flat();
+const PROTECTED = [
+  ...[...EVALUATION_QUESTIONS, ...ASSESSED].map((q) => ({ id: q.id, nums: itemNumbers(q) })),
+  ...ASSESSED.filter((q) => q.story).map((q) => ({ id: q.id, nums: numbersOf(q.story!.replace(/^Cerita \d+\./, "")) })),
+].filter((x) => x.nums.length >= 4);
 const GUIDED = [...PRACTICE_QUESTIONS, ...ALL_LESSON_QUIZ_QUESTIONS].map((q) => ({ id: q.id, nums: itemNumbers(q) })).filter((x) => x.nums.length >= 4);
 
 /**

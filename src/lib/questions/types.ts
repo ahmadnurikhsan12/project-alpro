@@ -25,6 +25,8 @@ export interface Question {
   difficulty: Difficulty;
   format: QuestionFormat;
   prompt: string;
+  /** Cerita/konteks panjang yang ditampilkan di atas pertanyaan */
+  story?: string;
   /** Baris-baris matematika yang ditampilkan di bawah pertanyaan */
   context?: string[];
   options?: QuestionOption[];
@@ -41,8 +43,8 @@ export interface Question {
 export type PublicQuestion = Omit<Question, "answer" | "explanation" | "verify" | "hints">;
 
 export function toPublicQuestion(q: Question): PublicQuestion {
-  const { id, type, topic, difficulty, format, prompt, context, options, pairLabels } = q;
-  return { id, type, topic, difficulty, format, prompt, context, options, pairLabels };
+  const { id, type, topic, difficulty, format, prompt, story, context, options, pairLabels } = q;
+  return { id, type, topic, difficulty, format, prompt, story, context, options, pairLabels };
 }
 
 export const FORMAT_LABEL: Record<QuestionFormat, string> = {

@@ -37,7 +37,7 @@ test("pretest dan posttest end-to-end: kode anonim, penilaian server, tanpa kebo
   await expect(page.getByTestId("posttest-score")).toHaveCount(0);
   await expect(page.getByTestId("result-pretest-score")).toHaveText("83");
   await expect(page.getByTestId("result-posttest-score")).toHaveText("—");
-  await expect(page.getByTestId("results-card")).toContainText("Hasil per kompetensi");
+  await expect(page.getByTestId("results-card")).toContainText("Hasil per proses literasi matematis");
   let data = await researchData(page);
   expect(data.participant?.code).toBe(code);
   expect(data.assessments).toHaveLength(1);
@@ -213,4 +213,28 @@ test("menggabungkan ekspor dari dua perangkat berbeda tanpa kehilangan atau meng
   const all = merged["1_ringkasan_peserta.csv"].toString("utf8");
   expect(all).toContain("KLS1-01");
   expect(all).toContain("KLS1-02");
+});
+
+test("hasil dari instrumen lama diarsipkan (tidak dihapus) dan pretest literasi dapat dikerjakan", async ({ page }) => {
+  await page.goto("/asesmen");
+  await page.evaluate(() => {
+    localStorage.setItem("mathquest.research.v1", JSON.stringify({ version: 1, deviceId: "perangkat-lama", participant: { code: "KLS1-09", cohort: "", auto: false, createdAt: "2026-11-01T00:00:00.000Z" }, assessments: [{ id: "lama-1", kind: "pretest", form: "A", completedAt: "2026-11-01T00:00:00.000Z", durationSec: 5, correct: 3, total: 12, score: 25, items: [], bySkill: {} }] }));
+  });
+  await page.reload();
+  await expect(page.getByTestId("results-card")).toHaveCount(0);
+  await expect(page.getByTestId("asesmen-pretest").getByRole("button", { name: /^Mulai/ })).toBeEnabled();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mathquest.research.v1")!));
+  expect(stored.archived).toHaveLength(1);
+  expect(stored.archived[0]).toMatchObject({ id: "lama-1", score: 25 });
+  expect(stored.participant.code).toBe("KLS1-09");
+
+  await page.getByTestId("asesmen-pretest").getByRole("button", { name: /^Mulai/ }).click();
+  await expect(page.getByTestId("question-story")).toContainText("Cerita 1.");
+  await page.screenshot({ path: "test-results/soal-literasi.png", fullPage: true });
+  await completeAssessment(page, "KLS1-09", "pretest");
+  await expect(page.getByTestId("pretest-score")).toHaveText("100");
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem("mathquest.research.v1")!));
+  expect(after.assessments).toHaveLength(1);
+  expect(after.assessments[0].instrument).toBe("literasi-v1");
+  expect(after.archived).toHaveLength(1);
 });

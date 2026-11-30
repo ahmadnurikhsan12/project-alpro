@@ -134,6 +134,7 @@ export async function fullJourney(page: Page, tap: boolean) {
     expect(correct).toBe(Number(r[0][`benar_${kind}`]));
     expect(new Set(items.map((x) => x.id_rekaman)).size).toBe(1);
     const pre = kind === "pretest" ? "pre" : "post";
+    expect(new Set(ab.map((x) => x.kompetensi)).size).toBe(3);
     for (const s of new Set(ab.map((x) => x.kompetensi))) expect(Number(r[0][`${pre}_${s}`])).toBe(items.filter((x) => x.kompetensi === s).reduce((a, x) => a + Number(x.benar), 0));
   }
   expect(Number(r[0].skor_pretest)).toBe(83);

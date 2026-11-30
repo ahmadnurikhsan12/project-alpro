@@ -1,6 +1,6 @@
 import { LESSON_BY_ID } from "@/content/lessons";
 import { PRACTICE_BY_ID } from "@/content/practice";
-import { ASSESSMENT_SKILLS } from "@/lib/assessment/blueprint";
+import { ASSESSMENT_INSTRUMENT, ASSESSMENT_SKILLS } from "@/lib/assessment/blueprint";
 import { gradeEvent } from "@/lib/progress/grading";
 import type { GradedEvent, ProgressState, RawEvent } from "@/lib/progress/types";
 import { isLearningEvent } from "@/lib/storage/guest-data";
@@ -17,7 +17,7 @@ import type { ResearchData } from "./store";
  * PENGGABUNGAN: setiap tabel memuat `kode_peserta`, `id_perangkat`, dan ID unik baris (`id_event`/`id_rekaman`),
  * sehingga berkas dari banyak perangkat dapat digabung (disambung/ditempel) lalu dihapus duplikatnya berdasarkan kunci.
  */
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 export interface TableSpec {
   name: string;
@@ -259,6 +259,7 @@ export function buildTables(input: ExportInput): Tables {
   // ---- info & keterbatasan
   const info: [string, Cell][] = [
     ["versi_format", FORMAT_VERSION],
+    ["instrumen_asesmen", ASSESSMENT_INSTRUMENT],
     ["diekspor_pada", now],
     ["kode_otomatis", bool(!!r.participant?.auto)],
     ["jumlah_event_tersimpan", events.length],

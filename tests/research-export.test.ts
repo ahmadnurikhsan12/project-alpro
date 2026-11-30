@@ -168,10 +168,11 @@ describe("tabel ekspor", () => {
     expect(r[h.indexOf("formulir_pretest")]).toBe("A");
     expect(r[h.indexOf("formulir_posttest")]).toBe("B");
     expect(r[h.indexOf("durasi_pretest_detik")]).toBe(612);
-    expect(r[h.indexOf("pre_pilih_operasi")]).toBe(0); // slot 1 dan 2 salah
-    expect(r[h.indexOf("post_pilih_operasi")]).toBe(2);
-    expect(r[h.indexOf("pre_representasi")]).toBe(2);
-    expect(r[h.indexOf("post_representasi")]).toBe(1); // slot 12 salah
+    expect(r[h.indexOf("pre_merumuskan")]).toBe(3); // slot 1 salah
+    expect(r[h.indexOf("pre_menggunakan")]).toBe(2); // slot 2 dan 5 salah
+    expect(r[h.indexOf("post_menggunakan")]).toBe(4);
+    expect(r[h.indexOf("pre_menafsirkan")]).toBe(4);
+    expect(r[h.indexOf("post_menafsirkan")]).toBe(3); // slot 12 salah
     for (const s of ASSESSMENT_SKILLS) expect(h).toContain(`pre_${s}`);
   });
 

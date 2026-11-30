@@ -9,7 +9,7 @@ import { retrieve } from "@/server/ask/retrieve";
 import { resetRateLimits } from "@/server/rate-limit";
 import { GET, POST } from "@/app/api/tanya/route";
 
-const paste = (q: { prompt: string; context?: string[] }) => [q.prompt, ...(q.context ?? [])].join(" ");
+const paste = (q: { story?: string; prompt: string; context?: string[] }) => [q.story ?? "", q.prompt, ...(q.context ?? [])].join(" ");
 
 describe("pemeriksaan pertanyaan (privasi)", () => {
   it("menolak email, nomor panjang, tautan, dan perkenalan diri", () => {
@@ -43,6 +43,12 @@ describe("integritas asesmen: soal bernilai tidak dibantu AI", () => {
   it("pertanyaan konsep dan soal buatan sendiri tidak diblokir", () => {
     expect(classifyTask("Kenapa kalau tandanya sama dikurangkan?")).toBe("free");
     expect(classifyTask("Bagaimana cara menyelesaikan 17x + 3y = 94 dan 5x - 3y = 4?")).toBe("free");
+  });
+});
+
+describe("cerita asesmen literasi", () => {
+  it("menempelkan hanya ceritanya (tanpa pertanyaan) juga diblokir", () => {
+    for (const items of Object.values(ASSESSMENT_FORMS)) for (const q of items) expect(classifyTask(q.story!.replace(/^Cerita \d+\./, "")), q.id).toBe("blocked");
   });
 });
 

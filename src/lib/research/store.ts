@@ -1,7 +1,7 @@
 "use client";
 
 import { backupUnreadable, unreadableReason } from "@/lib/storage/backup";
-import type { AssessmentKind, AssessmentSkill, FormId } from "@/lib/assessment/blueprint";
+import { ASSESSMENT_INSTRUMENT, type AssessmentKind, type AssessmentSkill, type FormId } from "@/lib/assessment/blueprint";
 
 /**
  * PENYIMPANAN DATA UJI COBA (lokal, Guest Mode).
@@ -26,6 +26,8 @@ export interface AssessmentItemRecord {
 
 export interface AssessmentRecord {
   id: string;
+  /** Versi instrumen; rekaman tanpa nilai ini berasal dari instrumen lama. */
+  instrument?: string;
   kind: AssessmentKind;
   form: FormId;
   completedAt: string;
@@ -50,6 +52,8 @@ export interface ResearchData {
   deviceId: string;
   participant: ParticipantInfo | null;
   assessments: AssessmentRecord[];
+  /** Hasil dari instrumen lama: disimpan (tidak dihapus), tidak dicampur dengan instrumen sekarang. */
+  archived?: AssessmentRecord[];
 }
 
 function uuid(): string {
@@ -70,7 +74,7 @@ export function loadResearch(): ResearchData {
     raw = window.localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw) as ResearchData;
-      if (d && d.version === 1 && typeof d.deviceId === "string" && Array.isArray(d.assessments)) return { ...d, participant: d.participant ?? null };
+      if (d && d.version === 1 && typeof d.deviceId === "string" && Array.isArray(d.assessments)) return archiveOld({ ...d, participant: d.participant ?? null });
     }
   } catch {
     /* rusak/diblokir: lihat di bawah */
@@ -80,6 +84,15 @@ export function loadResearch(): ResearchData {
   const d = fresh();
   saveResearch(d); // ID perangkat harus tetap sama pada pemuatan berikutnya
   return d;
+}
+
+/** Memindahkan hasil instrumen lama ke arsip agar pretest/posttest instrumen baru dapat dikerjakan. */
+function archiveOld(d: ResearchData): ResearchData {
+  const old = d.assessments.filter((a) => a.instrument !== ASSESSMENT_INSTRUMENT);
+  if (old.length === 0) return d;
+  const next = { ...d, assessments: d.assessments.filter((a) => a.instrument === ASSESSMENT_INSTRUMENT), archived: [...(d.archived ?? []), ...old] };
+  saveResearch(next);
+  return next;
 }
 
 export function saveResearch(d: ResearchData): boolean {
